@@ -1,0 +1,24 @@
+---
+import Base from '../../layouts/Base.astro';
+import Highlight from '../../components/Highlight.astro';
+
+const wordle = 'https://www.nytimes.com/games/wordle/index.html';
+---
+
+<Base title="Puzzles">
+  <div style="text-align: center;">
+    <h1>Steven Sawtelle's Puzzles &amp; Games</h1>
+
+    <div><Highlight wrap="p"><a href="/puzzles/politicle/">Politicle</a>: A <a href={wordle}>Wordle</a>-inspired game where you guess the US Senator's state (made as a Valentine's gift for my then partner)</Highlight></div>
+
+    <div><Highlight wrap="p"><a href="/puzzles/kimzeyle/">Kimzeyle</a>: Another <a href={wordle}>Wordle</a>-inspired game I made for my grandparent's 60th anniversary where you guess their grandchild</Highlight></div>
+
+    <div><Highlight wrap="p"><a href="/puzzles/sudokube">Sudokube(an algorithmically generated 6-sided cube I designed/made where each face is a sudoku puzzle)</a></Highlight></div>
+
+    <div><Highlight wrap="p"><a href="/puzzles/sudokube2">Sudokube 2.0(the same idea as above, built in Unity)</a></Highlight></div>
+
+    <div><Highlight wrap="p"><a href="/puzzles/crosswords">Crosswords I've Made</a></Highlight></div>
+
+    <div><Highlight wrap="p"><a href="/puzzles/sudokus">Sudokus I've Generated</a></Highlight></div>
+  </div>
+</Base>

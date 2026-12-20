@@ -1,0 +1,22 @@
+---
+import Base from '../../layouts/Base.astro';
+import Highlight from '../../components/Highlight.astro';
+
+// The puzzle pages themselves are static files in public/puzzles/crosswords/.
+const crosswords = [
+  { slug: 'helloworld', title: 'Hello, World!' },
+  { slug: 'creativity', title: 'Creativity' },
+  { slug: 'kimzeys', title: 'The Kimzey Family!' },
+  // { slug: 'cutyourlosses', title: 'Cut Your Losses' }, // hidden for now
+  { slug: 'retirement', title: 'Happy Retirement Dad!' },
+];
+---
+
+<Base title="Crosswords">
+  <h1 style="text-align: center;">Steven Sawtelle's Crosswords</h1>
+  <ul style="text-align: center;">
+    {crosswords.map(({ slug, title }) => (
+      <li><Highlight><a href={`/puzzles/crosswords/${slug}`}>{title}</a></Highlight></li>
+    ))}
+  </ul>
+</Base>

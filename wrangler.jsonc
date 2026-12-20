@@ -1,0 +1,26 @@
+// Cloudflare deploy config: a static site (dist/) behind a tiny Worker that
+// redirects the bare domain to www. Deploy with `npm run deploy`.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "stevensawtelle-com",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    // /blog/foo serves blog/foo.html; /puzzles/politicle redirects to
+    // /puzzles/politicle/ so the React apps' relative paths resolve.
+    "html_handling": "auto-trailing-slash",
+    // Run the Worker on every request so it can redirect the bare domain.
+    "run_worker_first": true
+  },
+  // The domain's DNS records are proxied by Cloudflare, so these routes take
+  // over its traffic without touching DNS. Remove them and redeploy to hand
+  // the domain back to whatever the DNS records point at.
+  "routes": [
+    { "pattern": "www.stevensawtelle.com/*", "zone_name": "stevensawtelle.com" },
+    { "pattern": "stevensawtelle.com/*", "zone_name": "stevensawtelle.com" }
+  ],
+  // Keep the test URL: https://stevensawtelle-com.steven-sawtelle.workers.dev
+  "workers_dev": true
+}

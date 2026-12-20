@@ -1,0 +1,15 @@
+---
+// The green marker highlight. `wrap` controls the element inside it, which
+// sets the highlight's size: "p" (home/puzzles nav) and "li" (blog index) get
+// the big pill shape from their margins/padding; "none" hugs the text.
+interface Props {
+  wrap?: 'p' | 'li' | 'none';
+}
+const { wrap = 'none' } = Astro.props;
+---
+
+<span class="highlight-container"><span class="highlight">{
+  wrap === 'p' ? <p><slot /></p>
+  : wrap === 'li' ? <li style="padding: 15px;"><slot /></li>
+  : <slot />
+}</span></span>

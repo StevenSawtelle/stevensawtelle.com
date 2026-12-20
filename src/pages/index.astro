@@ -1,0 +1,59 @@
+---
+import Base from '../layouts/Base.astro';
+import Highlight from '../components/Highlight.astro';
+---
+
+<Base>
+  <h1>Steven Sawtelle</h1>
+  <div class="container">
+    <div class="image-container" id="imageContainer">
+      <img src="/images/main_char.jpg" alt="Main Character" />
+    </div>
+  </div>
+  <div><Highlight wrap="p"><a href="/puzzles">Play some games/puzzles I made!</a></Highlight></div>
+  <div><Highlight wrap="p"><a href="/blog">Check out my Blog!</a></Highlight></div>
+  <div><Highlight wrap="p"><a href="/about">Learn About Me</a></Highlight></div>
+  <div class="contact">
+    <h2>Contact Me!</h2>
+    <div>
+      <Highlight>
+        <a href="https://www.linkedin.com/in/steven-sawtelle">LinkedIn</a>
+        |
+        <a href="https://github.com/stevensawtelle">GitHub</a>
+        |
+        <a href="mailto:steven.sawtelle@gmail.com">Email</a>
+        |
+        <a href="/StevenSawtelleResume2026.pdf" target="_blank">Resume</a>
+      </Highlight>
+    </div>
+  </div>
+</Base>
+
+<script>
+  // Easter egg: type "hello" (or tap 20 times within 10 seconds on a phone)
+  // to reveal the hidden image.
+  const secret = document.getElementById('imageContainer')!;
+  const SECRET_WORD = 'hello';
+
+  let typed = '';
+  document.addEventListener('keyup', (event) => {
+    const key = event.key.toLowerCase();
+    if (key === 'backspace') {
+      typed = typed.slice(0, -1);
+    } else if (/^[a-z]$/.test(key)) {
+      typed += key;
+    } else {
+      return;
+    }
+    secret.classList.toggle('revealed', typed === SECRET_WORD);
+  });
+
+  let taps = 0;
+  let lastTap = 0;
+  document.addEventListener('touchstart', () => {
+    const now = Date.now();
+    taps = now - lastTap < 10_000 ? taps + 1 : 1;
+    lastTap = now;
+    if (taps >= 20) secret.classList.add('revealed');
+  });
+</script>

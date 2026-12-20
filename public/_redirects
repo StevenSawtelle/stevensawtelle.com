@@ -1,0 +1,2 @@
+# Cloudflare redirects (https://developers.cloudflare.com/workers/static-assets/redirects/)
+/StevenSawtelleResume2025.pdf /StevenSawtelleResume2026.pdf 301

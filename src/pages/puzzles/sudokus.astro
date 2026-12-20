@@ -1,0 +1,16 @@
+---
+import Base from '../../layouts/Base.astro';
+import Highlight from '../../components/Highlight.astro';
+
+// The puzzle pages themselves are static files in public/puzzles/sudokus/.
+const sudokus = [{ slug: 'hellosudoku', title: 'Hello Sudoku' }];
+---
+
+<Base title="Sudokus">
+  <h1 style="text-align: center;">Steven Sawtelle's Sudokus</h1>
+  <ul style="text-align: center;">
+    {sudokus.map(({ slug, title }) => (
+      <li><Highlight><a href={`/puzzles/sudokus/${slug}`}>{title}</a></Highlight></li>
+    ))}
+  </ul>
+</Base>

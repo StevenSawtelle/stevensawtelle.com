@@ -1,0 +1,56 @@
+---
+import '../styles/global.css';
+
+interface Props {
+  /** Page title. " - Steven Sawtelle" is appended unless this is the home page. */
+  title?: string;
+  description?: string;
+  /** "card" puts content in a translucent white box (posts, About); "plain" doesn't. */
+  variant?: 'plain' | 'card';
+  /** Open Graph type: "article" for blog posts. */
+  ogType?: 'website' | 'article';
+}
+
+const SITE_NAME = 'Steven Sawtelle';
+const {
+  title,
+  description = 'Personal website of Steven Sawtelle: software engineer, puzzle maker, occasional blogger.',
+  variant = 'plain',
+  ogType = 'website',
+} = Astro.props;
+
+const fullTitle = title ? `${title} - ${SITE_NAME}` : SITE_NAME;
+// With build.format 'file', pathname is the output file ("/blog.html",
+// "/index.html"); the public URL drops the extension and "index".
+const publicPath = Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '/') || '/';
+const canonical = new URL(publicPath, Astro.site);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:title" content={title ?? SITE_NAME} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+Paaji+2&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <main class={variant === 'card' ? 'text-block' : 'text-block-minus-color'}>
+      <slot />
+    </main>
+  </body>
+</html>

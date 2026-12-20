@@ -1,0 +1,201 @@
+/* Site-wide styles. Ported from the old Jekyll css/style.css: the rules are the
+   same so the site looks identical; duplicates are merged and unused rules dropped. */
+
+h1,
+h2,
+h3,
+p,
+a {
+  font-family: 'Baloo Paaji 2', cursive;
+}
+
+h1 {
+  font-size: 50px;
+}
+
+@media (max-width: 600px) {
+  h1 {
+    font-size: 40px;
+    line-height: 1.15;
+  }
+}
+
+p {
+  font-size: 18px;
+}
+
+p small {
+  font-size: 80%;
+  color: #666;
+}
+
+ul {
+  list-style-type: none;
+}
+
+li {
+  padding: 10px;
+}
+
+body {
+  background-image: url('/css/background.svg');
+  background-size: 100vw 100%;
+  margin: auto;
+  width: 95%;
+  min-height: 100vh;
+  text-align: left;
+}
+
+/* Page wrappers: "card" is the translucent white box used for posts and About. */
+.text-block,
+.text-block-minus-color {
+  text-align: center;
+  margin: 0 auto;
+  font-family: 'Baloo Paaji 2', cursive;
+}
+
+.text-block {
+  /* Mostly opaque so the background doesn't run through the text; the blur
+     keeps a hint of it showing. */
+  background-color: rgba(255, 255, 255, 0.93);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  border-radius: 10px;
+  padding: 0.5rem 1.25rem 1.5rem;
+  margin-block: 1.5rem;
+  /* Hug the 40rem reading column instead of spanning the page. */
+  max-width: 40rem;
+}
+
+
+img {
+  max-width: 100%;
+}
+
+/* Marker-style highlight behind links. Based on
+   https://alvarotrigo.com/blog/css-highlight-text/ */
+.highlight-container,
+.highlight {
+  position: relative;
+}
+
+.highlight-container {
+  display: inline-block;
+  /* A little room so neighboring tilted markers don't touch. */
+  margin-block: 8px;
+}
+
+/* The marker: same size as the original (70% of the height plus 13px, full
+   width plus 13px) but centered on the text instead of hanging off its
+   top-left corner. */
+.highlight-container::before {
+  content: ' ';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(100% + 13px);
+  height: calc(70% + 13px);
+  background: #a5ffd6;
+  border-radius: 20% 25% 20% 24%;
+  transform: translate(-50%, -50%) rotate(2deg);
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+/* Home page: hidden image revealed by an easter egg. */
+.container {
+  line-height: 1.4;
+  text-align: center;
+  color: #333;
+}
+
+.image-container {
+  display: none;
+  margin-top: 20px;
+}
+
+/* Padding lives here, not on .container, so the hidden image leaves no gap. */
+.image-container.revealed {
+  display: block;
+  padding: 44px;
+}
+
+/* Hover/focus: the marker wiggles the other way and darkens. */
+.highlight-container:hover::before,
+.highlight-container:focus-within::before {
+  transform: translate(-50%, -50%) rotate(-1deg);
+  background: #7ff0bd;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .highlight-container::before {
+    transition: none;
+  }
+}
+
+/* Links: dark green ink instead of browser blue, to suit the warm palette. */
+a {
+  color: #0b5a45;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+}
+
+a:hover {
+  color: #063a2c;
+  text-decoration-thickness: 2px;
+}
+
+a:focus-visible {
+  outline: 2px solid #063a2c;
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* ---- Long-form text (posts, About) ---- */
+.prose {
+  max-width: 40rem;
+  margin: 0 auto;
+  text-align: left;
+}
+
+.prose p,
+.prose li {
+  line-height: 1.6;
+}
+
+.prose li {
+  padding: 4px 0;
+}
+
+.prose ul {
+  list-style-type: disc;
+}
+
+/* Posts bring their own headings (some wrapped in <center>); center them
+   and keep them from swamping small screens. */
+.prose h1,
+.prose h2:first-of-type,
+.prose center {
+  text-align: center;
+}
+
+.prose h1 {
+  font-size: clamp(2rem, 7vw, 3rem);
+  line-height: 1.15;
+  margin-block: 0.5em;
+}
+
+.prose img {
+  display: block;
+  margin: 1rem auto;
+  height: auto;
+}
+
+.post-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 15px;
+  color: #555;
+  margin-bottom: 0;
+}
+
