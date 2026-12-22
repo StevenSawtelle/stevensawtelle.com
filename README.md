@@ -63,9 +63,9 @@ Storygraph has no API and the page needs a login, so this stays manual:
 
 Don't commit the saved page: it contains your session tokens.
 
-## Hidden page: /courtney
+## Hidden pages: /courtney and /andrew
 
-A crossword that unlocks a gift. Nothing links to it and it's marked `noindex`. The puzzle, wording and photo live in `gifts/courtney/`; after changing them, run `npm run build-courtney`, then deploy.
+Crosswords that unlock a gift. Nothing links to them and they're marked `noindex`. Each one's puzzle, wording and photo live in `gifts/<name>/`; after changing them, run `npm run build-gift <name>`, then deploy. Both pages share `src/components/GiftCrossword.astro`.
 
 ## Updating Politicle / Kimzeyle
 

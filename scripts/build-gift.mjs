@@ -1,18 +1,23 @@
-// Builds the encrypted data for the hidden /courtney page.
+// Builds the encrypted data for a hidden gift page such as /courtney.
 //
-//   npm run build-courtney
+//   npm run build-gift courtney
 //
-// Reads gifts/courtney/: courtney.puz, photo.jpg, secret.json.
-// Writes src/data/courtney.json and public/courtney.bin, which hold the clues
+// Reads gifts/<name>/: <name>.puz, photo.(jpg|png|webp), secret.json.
+// Writes src/data/<name>.json and public/<name>.bin, which hold the clues
 // in the clear and everything else encrypted:
 //   - the follow-up question and its hints unlock with the solved grid
 //   - the gift text and photo unlock with the solved grid + the answer
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import sharp from 'sharp';
 import { deriveKey, encrypt, normalize, toBase64 } from '../src/lib/secret.js';
 
-const src = new URL('../gifts/courtney/', import.meta.url);
-const puz = readFileSync(new URL('courtney.puz', src));
+const name = process.argv[2];
+if (!/^[a-z-]+$/.test(name ?? '')) throw new Error('Usage: npm run build-gift <name>');
+
+const src = new URL(`../gifts/${name}/`, import.meta.url);
+const puz = readFileSync(new URL(`${name}.puz`, src));
+const photoFile = readdirSync(src).find((file) => /^photo\.(jpe?g|png|webp)$/i.test(file));
+if (!photoFile) throw new Error(`No photo in gifts/${name}/`);
 const secret = JSON.parse(readFileSync(new URL('secret.json', src), 'utf8'));
 
 // .puz layout: width/height/clue count in the header, then the solution grid,
@@ -33,7 +38,7 @@ const gridKey = await deriveKey(letters, salt);
 const giftKey = await deriveKey(`${letters}|${normalize(secret.answer)}`, salt);
 const json = (value) => new TextEncoder().encode(JSON.stringify(value));
 
-const photo = await sharp(readFileSync(new URL('photo.jpg', src)))
+const photo = await sharp(readFileSync(new URL(photoFile, src)))
   .rotate()
   .resize({ width: 1200, withoutEnlargement: true })
   .webp({ quality: 80 })
@@ -48,6 +53,6 @@ const data = {
   question: toBase64(await encrypt(gridKey, json({ text: secret.question, hints: secret.hints }))),
   gift: toBase64(await encrypt(giftKey, json({ text: secret.gift, link: secret.link, photoAlt: secret.photoAlt }))),
 };
-writeFileSync(new URL('../src/data/courtney.json', import.meta.url), JSON.stringify(data, null, 2) + '\n');
-writeFileSync(new URL('../public/courtney.bin', import.meta.url), await encrypt(giftKey, photo));
+writeFileSync(new URL(`../src/data/${name}.json`, import.meta.url), JSON.stringify(data, null, 2) + '\n');
+writeFileSync(new URL(`../public/${name}.bin`, import.meta.url), await encrypt(giftKey, photo));
 console.log(`${width}x${height}, ${clues.length} clues, photo ${Math.round(photo.length / 1024)} KB`);

@@ -1,4 +1,4 @@
-// Password-based encryption shared by the browser and scripts/build-courtney.mjs.
+// Password-based encryption shared by the browser and scripts/build-gift.mjs.
 // AES-GCM fails to decrypt with the wrong key, so "does it decrypt?" doubles as
 // the answer check and no answers need to ship with the page.
 

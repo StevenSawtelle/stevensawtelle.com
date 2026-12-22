@@ -9,7 +9,7 @@
     "check": "astro check",
     "update-book": "node scripts/update-last-book.mjs",
     "deploy": "astro build && wrangler deploy",
-    "build-courtney": "node scripts/build-courtney.mjs"
+    "build-gift": "node scripts/build-gift.mjs"
   },
   "dependencies": {
     "astro": "^7.5.2"
