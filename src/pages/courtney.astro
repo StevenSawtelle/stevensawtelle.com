@@ -1,0 +1,626 @@
+---
+// Hidden page: nothing links here and search engines are asked not to list it.
+// The question, gift text and photo are encrypted; see scripts/build-courtney.mjs.
+import Base from '../layouts/Base.astro';
+import puzzle from '../data/courtney.json';
+import { buildEntries } from '../lib/crossword';
+
+const THEME_ENTRIES = ['4 across', '7 across'];
+
+const entries = buildEntries(puzzle.pattern, puzzle.width, puzzle.clues);
+const numberAt = new Map(entries.map((entry) => [entry.cells[0], entry.number]));
+const themeCells = new Set(
+  entries.filter((e) => THEME_ENTRIES.includes(`${e.number} ${e.direction}`)).flatMap((e) => e.cells),
+);
+const cellLabel = (i: number) => `Row ${Math.floor(i / puzzle.width) + 1}, column ${(i % puzzle.width) + 1}`;
+---
+
+<Base title="For Courtney" description="A crossword for Courtney" variant="card" noindex>
+  <h1>Merry Christmas, Courtney!</h1>
+
+  <div class="puzzle" id="puzzle">
+    <div class="grid" id="grid" role="group" aria-label="Crossword grid" style={`--columns: ${puzzle.width}`}>
+      {[...puzzle.pattern].map((square, i) =>
+        square === '#' ? (
+          <span class="block" />
+        ) : (
+          <button type="button" class:list={['cell', { theme: themeCells.has(i) }]} data-index={i} data-label={cellLabel(i)} tabindex="-1">
+            {numberAt.has(i) && <span class="number">{numberAt.get(i)}</span>}
+            <span class="letter"></span>
+          </button>
+        )
+      )}
+    </div>
+
+    <p class="current-clue" id="current-clue" aria-live="polite"></p>
+    <p class="status" id="status" role="status"></p>
+
+    <div class="keyboard" id="keyboard" aria-label="Keyboard">
+      {['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].map((row, i) => (
+        <div class="key-row">
+          {[...row].map((key) => <button type="button" data-key={key}>{key}</button>)}
+          {i === 2 && <button type="button" class="wide" data-key="Backspace" aria-label="Delete">⌫</button>}
+        </div>
+      ))}
+    </div>
+  </div>
+
+  <section class="stage" id="question" hidden>
+    <h2 id="question-text"></h2>
+    <form id="answer-form">
+      <input id="answer" type="text" aria-labelledby="question-text" autocomplete="off" autocapitalize="off" spellcheck="false" />
+      <button type="submit">Guess</button>
+    </form>
+    <p class="status" id="answer-status" role="status"></p>
+    <div class="hints" id="hints"></div>
+  </section>
+
+  <section class="stage" id="gift" hidden>
+    <h2 id="gift-text"></h2>
+    <img id="gift-photo" alt="" />
+  </section>
+
+  <div class="clues" id="clues">
+    {(['across', 'down'] as const).map((direction) => (
+      <div>
+        <h2>{direction === 'across' ? 'Across' : 'Down'}</h2>
+        <ol>
+          {entries.map((entry, i) => entry.direction === direction && (
+            <li><button type="button" data-entry={i}><b>{entry.number}</b><span>{entry.clue}</span></button></li>
+          ))}
+        </ol>
+      </div>
+    ))}
+  </div>
+
+  <button type="button" class="start-over" id="start-over">Start over</button>
+</Base>
+
+<script>
+  import puzzle from '../data/courtney.json';
+  import { buildEntries, type Direction } from '../lib/crossword';
+  import { decrypt, deriveKey, fromBase64, normalize } from '../lib/secret.js';
+
+  const STORAGE_KEY = 'courtney-crossword';
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+
+  const entries = buildEntries(puzzle.pattern, puzzle.width, puzzle.clues);
+  const cells = new Map(
+    [...document.querySelectorAll<HTMLButtonElement>('.cell')].map((el) => [Number(el.dataset.index), el]),
+  );
+  const clueButtons = [...document.querySelectorAll<HTMLButtonElement>('[data-entry]')];
+  const salt = fromBase64(puzzle.salt);
+
+  let letters: Record<number, string> = {};
+  let answer = '';
+  let current = entries[0].cells[0];
+  let direction: Direction = 'across';
+  let solved = false;
+
+  // ---- Saved progress (private browsing can block storage; play on without it)
+  function save() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ letters, answer }));
+    } catch {}
+  }
+  function load() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}');
+      letters = saved.letters ?? {};
+      answer = saved.answer ?? '';
+    } catch {}
+  }
+
+  // ---- Grid
+  const entryAt = (cell: number, dir: Direction) => entries.find((e) => e.direction === dir && e.cells.includes(cell));
+  const currentEntry = () => entryAt(current, direction)!;
+  const isFull = () => [...cells.keys()].every((i) => letters[i]);
+
+  function render() {
+    const entry = currentEntry();
+    for (const [i, el] of cells) {
+      el.querySelector('.letter')!.textContent = letters[i] ?? '';
+      el.classList.toggle('in-entry', !solved && entry.cells.includes(i));
+      el.classList.toggle('current', !solved && i === current);
+      el.tabIndex = !solved && i === current ? 0 : -1;
+      el.setAttribute('aria-label', `${el.dataset.label}, ${letters[i] ?? 'blank'}`);
+    }
+    clueButtons.forEach((el, i) => el.classList.toggle('active', !solved && entries[i] === entry));
+    $('current-clue').textContent = `${entry.number}${entry.direction === 'across' ? 'A' : 'D'}. ${entry.clue}`;
+  }
+
+  function select(cell: number, dir: Direction = direction) {
+    current = cell;
+    // Fall back to the other direction if this cell has no entry that way.
+    direction = entryAt(cell, dir) ? dir : dir === 'across' ? 'down' : 'across';
+    render();
+    cells.get(cell)!.focus({ preventScroll: true });
+  }
+
+  function selectEntry(index: number) {
+    const entry = entries[(index + entries.length) % entries.length];
+    select(entry.cells.find((i) => !letters[i]) ?? entry.cells[0], entry.direction);
+  }
+
+  function setLetter(letter: string) {
+    if (letter) letters[current] = letter;
+    else delete letters[current];
+    save();
+    $('status').textContent = '';
+  }
+
+  function type(letter: string) {
+    setLetter(letter);
+    const entry = currentEntry();
+    const next = entry.cells[entry.cells.indexOf(current) + 1];
+    if (next !== undefined) {
+      select(next);
+    } else if (!isFull()) {
+      // End of the word: jump to the next clue that still has blanks.
+      const start = entries.indexOf(entry);
+      const offset = entries.findIndex((_, n) => entries[(start + n) % entries.length].cells.some((i) => !letters[i]));
+      selectEntry(start + offset);
+    } else {
+      render();
+    }
+    if (isFull()) checkGrid();
+  }
+
+  function backspace() {
+    if (!letters[current]) {
+      const entry = currentEntry();
+      const previous = entry.cells[entry.cells.indexOf(current) - 1];
+      if (previous !== undefined) select(previous);
+    }
+    setLetter('');
+    render();
+  }
+
+  function move(step: number, dir: Direction) {
+    // Like most crossword apps, the first press just turns the cursor.
+    if (dir !== direction && entryAt(current, dir)) return select(current, dir);
+    const cellsInLine = entryAt(current, dir)?.cells;
+    const next = cellsInLine?.[cellsInLine.indexOf(current) + step];
+    if (next !== undefined) select(next, dir);
+  }
+
+  function press(key: string): boolean {
+    if (/^[a-z]$/i.test(key)) type(key.toUpperCase());
+    else if (key === 'Backspace' || key === 'Delete') backspace();
+    else if (key === 'ArrowLeft') move(-1, 'across');
+    else if (key === 'ArrowRight') move(1, 'across');
+    else if (key === 'ArrowUp') move(-1, 'down');
+    else if (key === 'ArrowDown') move(1, 'down');
+    else return false;
+    return true;
+  }
+
+  // ---- Unlocking: a wrong grid or answer simply fails to decrypt
+  const gridLetters = () => [...cells.keys()].map((i) => letters[i]).join('');
+  const parse = (bytes: Uint8Array) => JSON.parse(new TextDecoder().decode(bytes));
+
+  async function checkGrid({ celebrate = true } = {}) {
+    const attempt = gridLetters();
+    const question = await decrypt(await deriveKey(attempt, salt), fromBase64(puzzle.question));
+    if (solved || attempt !== gridLetters()) return; // edited while checking
+    if (!question) {
+      $('status').textContent = "Hmm, something in the grid isn't quite right.";
+      return;
+    }
+    solved = true;
+    render();
+    $('puzzle').classList.add('solved');
+    $('clues').hidden = true;
+    const { text, hints } = parse(question);
+    $('question-text').textContent = text;
+    $('hints').replaceChildren(...hints.map(hintElement));
+    $('question').hidden = false;
+    if (celebrate) {
+      confetti();
+      $('question').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      $('answer').focus({ preventScroll: true });
+    }
+  }
+
+  async function checkAnswer(guess: string, { celebrate = true } = {}) {
+    if (!normalize(guess)) return;
+    $('answer-status').textContent = '';
+    const key = await deriveKey(`${gridLetters()}|${normalize(guess)}`, salt);
+    const gift = await decrypt(key, fromBase64(puzzle.gift));
+    if (!gift) {
+      $('answer-status').textContent = 'Not that one, guess again!';
+      return;
+    }
+    answer = guess;
+    save();
+    const { text, link, photoAlt } = parse(gift);
+    $('gift-text').replaceChildren(...withLink(text, link));
+    $('question').hidden = true;
+    $('gift').hidden = false;
+    if (celebrate) confetti();
+
+    const photo = $<HTMLImageElement>('gift-photo');
+    try {
+      const response = await fetch('/courtney.bin');
+      const bytes = await decrypt(key, new Uint8Array(await response.arrayBuffer()));
+      if (!bytes) throw new Error('photo did not decrypt');
+      photo.src = URL.createObjectURL(new Blob([bytes], { type: 'image/webp' }));
+      photo.alt = photoAlt;
+      await photo.decode();
+    } catch {
+      photo.hidden = true; // the message still stands on its own
+    }
+    if (celebrate) $('gift').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  /** A hint that stays closed until it's tapped. */
+  function hintElement(hint: string, i: number) {
+    const details = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = `Hint ${i + 1}`;
+    const body = document.createElement('p');
+    body.textContent = hint;
+    details.append(summary, body);
+    return details;
+  }
+
+  /** Splits `text` around the first `link.text` and turns that part into a link. */
+  function withLink(text: string, link: { text: string; url: string }) {
+    const anchor = document.createElement('a');
+    anchor.href = link.url;
+    anchor.target = '_blank';
+    anchor.rel = 'noopener';
+    anchor.textContent = link.text;
+    const start = text.indexOf(link.text);
+    return [text.slice(0, start), anchor, text.slice(start + link.text.length)];
+  }
+
+  function confetti() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const colors = ['#a5ffd6', '#e28c38', '#d23833', '#d8b573', '#5b7672'];
+    for (let i = 0; i < 80; i++) {
+      const piece = document.createElement('span');
+      piece.className = 'confetti';
+      piece.style.left = `${Math.random() * 100}vw`;
+      piece.style.background = colors[i % colors.length];
+      document.body.append(piece);
+      const drift = (Math.random() - 0.5) * 200;
+      piece
+        .animate(
+          [
+            { transform: 'translate(0, 0) rotate(0)' },
+            { transform: `translate(${drift}px, 105vh) rotate(${Math.random() * 1080}deg)` },
+          ],
+          { duration: 2000 + Math.random() * 2000, delay: Math.random() * 500, easing: 'ease-in', fill: 'backwards' },
+        )
+        .finished.then(() => piece.remove());
+    }
+  }
+
+  // ---- Events
+  $('grid').addEventListener('click', (event) => {
+    const cell = (event.target as HTMLElement).closest<HTMLElement>('.cell');
+    if (!cell || solved) return;
+    const index = Number(cell.dataset.index);
+    const turned = direction === 'across' ? 'down' : 'across';
+    select(index, index === current ? turned : direction);
+  });
+
+  clueButtons.forEach((el, i) =>
+    el.addEventListener('click', () => {
+      selectEntry(i);
+      $('grid').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }),
+  );
+
+  $('keyboard').addEventListener('click', (event) => {
+    const key = (event.target as HTMLElement).closest<HTMLElement>('[data-key]')?.dataset.key;
+    if (key && !solved) press(key);
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (solved || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.key === 'Tab') {
+      // Tab steps through the clues while in the grid, and leaves it at either end.
+      const next = entries.indexOf(currentEntry()) + (event.shiftKey ? -1 : 1);
+      if (!$('grid').contains(document.activeElement) || !entries[next]) return;
+      selectEntry(next);
+      event.preventDefault();
+    } else if (press(event.key)) {
+      event.preventDefault();
+    }
+  });
+
+  $('answer-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    checkAnswer($<HTMLInputElement>('answer').value);
+  });
+
+  $('start-over').addEventListener('click', () => {
+    if (!confirm('Clear the puzzle and start over?')) return;
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {}
+    location.reload();
+  });
+
+  // ---- Start, picking up where she left off
+  load();
+  render();
+  if (isFull()) {
+    await checkGrid({ celebrate: false });
+    if (solved && answer) await checkAnswer(answer, { celebrate: false });
+  }
+</script>
+
+<style>
+  [hidden] {
+    display: none !important;
+  }
+
+  h1 {
+    font-size: clamp(1.75rem, 7vw, 3rem);
+    line-height: 1.15;
+    margin-block: 0.4em;
+  }
+
+  button,
+  input {
+    font: inherit;
+    color: inherit;
+  }
+
+  button {
+    cursor: pointer;
+    touch-action: manipulation; /* no double-tap zoom while typing */
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(var(--columns), 1fr);
+    gap: 2px;
+    width: min(100%, 21rem);
+    margin: 0 auto;
+    padding: 2px;
+    box-sizing: border-box;
+    background: #2f1608;
+    border-radius: 6px;
+  }
+
+  .cell {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 2px;
+    background: #fff;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* Later rules win: theme answers, then the current word, then the cursor. */
+  .cell.theme {
+    background: #cffbe7;
+  }
+
+  .cell.in-entry {
+    background: #fbe3bd;
+  }
+
+  .cell.current {
+    background: #f0a552;
+  }
+
+  .cell:focus-visible {
+    outline: 3px solid #063a2c;
+    outline-offset: -3px;
+  }
+
+  .number {
+    position: absolute;
+    top: 2px;
+    left: 4px;
+    font-size: 0.8rem;
+    line-height: 1;
+  }
+
+  .letter {
+    display: block;
+    font-size: 2rem;
+    line-height: 1;
+    /* The font has uneven space above and below its capitals; trim it so
+       they sit in the true middle of the square. */
+    text-box: trim-both cap alphabetic;
+  }
+
+  .current-clue {
+    margin: 0.75rem auto 0;
+    max-width: 32rem;
+    line-height: 1.35;
+    white-space: pre-line;
+  }
+
+  .status {
+    margin: 0.4rem 0;
+    min-height: 1.5em;
+    color: #a3231f;
+  }
+
+  /* Touch screens get an on-screen keyboard that stays in reach. */
+  .keyboard {
+    display: none;
+  }
+
+  @media (pointer: coarse) {
+    .keyboard {
+      display: grid;
+      gap: 6px;
+      max-width: 30rem;
+      margin: 0 auto;
+      padding-block: 8px;
+      /* Long clues would otherwise push the keys off a phone screen. */
+      position: sticky;
+      bottom: 0;
+      background: #fdf5f3;
+    }
+
+    .current-clue {
+      font-size: 16px;
+    }
+  }
+
+  .key-row {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+  }
+
+  .key-row button {
+    flex: 0 1 10%;
+    min-width: 0;
+    height: 46px;
+    padding: 0;
+    border: 0;
+    border-radius: 5px;
+    background: #d9e3e0;
+  }
+
+  .key-row button.wide {
+    flex-basis: 15%;
+  }
+
+  .key-row button:active {
+    background: #a5ffd6;
+  }
+
+  .solved .current-clue,
+  .solved .status,
+  .solved .keyboard {
+    display: none;
+  }
+
+  .solved .cell {
+    cursor: default;
+  }
+
+  .clues {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: 0 1.5rem;
+    margin-top: 1rem;
+    text-align: left;
+  }
+
+  .clues h2 {
+    margin: 0.5rem 0 0.25rem;
+  }
+
+  .clues ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .clues li {
+    padding: 0;
+  }
+
+  .clues li button {
+    display: flex;
+    gap: 0.6rem;
+    width: 100%;
+    padding: 0.35rem 0.5rem;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    text-align: left;
+    line-height: 1.35;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+
+  .clues li button.active {
+    background: #fbe3bd;
+  }
+
+  .stage {
+    margin-top: 1.5rem;
+  }
+
+  .stage h2 {
+    line-height: 1.3;
+  }
+
+  #answer-form {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+
+  #answer {
+    flex: 0 1 18rem;
+    min-width: 0;
+    padding: 0.5rem 0.75rem;
+    border: 2px solid #0b5a45;
+    border-radius: 8px;
+    font-size: 18px;
+  }
+
+  #answer-form button {
+    padding: 0.5rem 1.25rem;
+    border: 0;
+    border-radius: 8px;
+    background: #a5ffd6;
+  }
+
+  .hints {
+    display: grid;
+    gap: 0.5rem;
+    max-width: 26rem;
+    margin: 0 auto;
+  }
+
+  /* Hints are added by the script, so scoped selectors don't reach inside. */
+  .hints :global(details) {
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+    background: #cffbe7;
+  }
+
+  .hints :global(summary) {
+    cursor: pointer;
+  }
+
+  .hints :global(p) {
+    margin: 0.4rem 0 0.2rem;
+    line-height: 1.35;
+  }
+
+  #gift-photo {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 10px;
+  }
+
+  .start-over {
+    margin-top: 1.5rem;
+    border: 0;
+    background: none;
+    color: #555;
+    font-size: 15px;
+    text-decoration: underline;
+  }
+
+  :global(.confetti) {
+    position: fixed;
+    top: -20px;
+    width: 10px;
+    height: 14px;
+    pointer-events: none;
+    z-index: 10;
+  }
+</style>

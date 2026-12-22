@@ -9,6 +9,8 @@ interface Props {
   variant?: 'plain' | 'card';
   /** Open Graph type: "article" for blog posts. */
   ogType?: 'website' | 'article';
+  /** Ask search engines not to list the page. */
+  noindex?: boolean;
 }
 
 const SITE_NAME = 'Steven Sawtelle';
@@ -17,6 +19,7 @@ const {
   description = 'Personal website of Steven Sawtelle: software engineer, puzzle maker, occasional blogger.',
   variant = 'plain',
   ogType = 'website',
+  noindex = false,
 } = Astro.props;
 
 const fullTitle = title ? `${title} - ${SITE_NAME}` : SITE_NAME;
@@ -33,6 +36,7 @@ const canonical = new URL(publicPath, Astro.site);
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
     <link rel="canonical" href={canonical} />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />

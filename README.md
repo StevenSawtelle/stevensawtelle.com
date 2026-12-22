@@ -63,6 +63,10 @@ Storygraph has no API and the page needs a login, so this stays manual:
 
 Don't commit the saved page: it contains your session tokens.
 
+## Hidden page: /courtney
+
+A crossword that unlocks a gift. Nothing links to it and it's marked `noindex`. The puzzle, wording and photo live in `gifts/courtney/`; after changing them, run `npm run build-courtney`, then deploy.
+
 ## Updating Politicle / Kimzeyle
 
 In that app's repo, run `npm run build`, then copy its `build/` folder over `public/puzzles/politicle/` (or `kimzeyle/`). Set `"homepage": "."` in the app's `package.json` first, so the build uses relative paths and doesn't need hand-editing.
