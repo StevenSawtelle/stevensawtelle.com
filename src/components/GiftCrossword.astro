@@ -9,13 +9,14 @@ interface Props {
   /** Names the encrypted photo (public/<id>.bin) and the saved progress. */
   id: string;
   title: string;
+  subtitle: string;
   /** Output of scripts/build-gift.mjs. */
   puzzle: { width: number; pattern: string; clues: string[]; salt: string; question: string; gift: string };
   /** Entries to highlight, e.g. "4 across". */
   themeEntries?: string[];
 }
 
-const { id, title, puzzle, themeEntries = [] } = Astro.props;
+const { id, title, subtitle, puzzle, themeEntries = [] } = Astro.props;
 
 const entries = buildEntries(puzzle.pattern, puzzle.width, puzzle.clues);
 const numberAt = new Map(entries.map((entry) => [entry.cells[0], entry.number]));
@@ -28,6 +29,7 @@ const cellLabel = (i: number) => `Row ${Math.floor(i / puzzle.width) + 1}, colum
 <Base title={title} bareTitle description="A Christmas crossword" variant="card" noindex>
   <div class="puzzle" id="puzzle" data-id={id} data-puzzle={JSON.stringify(puzzle)}>
     <h1>{title}</h1>
+    <p class="subtitle">{subtitle}</p>
 
     <div class="grid" id="grid" role="group" aria-label="Crossword grid" style={`--columns: ${puzzle.width}`}>
       {[...puzzle.pattern].map((square, i) =>
@@ -413,7 +415,14 @@ const cellLabel = (i: number) => `Row ${Math.floor(i / puzzle.width) + 1}, colum
   h1 {
     font-size: clamp(1.6rem, 7vw, 3rem);
     line-height: 1.15;
-    margin-block: 0.4em;
+    margin-block: 0.4em 0.2em;
+  }
+
+  .subtitle {
+    max-width: 26rem;
+    margin: 0 auto 1rem;
+    line-height: 1.3;
+    text-wrap: balance;
   }
 
   button,
@@ -536,11 +545,17 @@ const cellLabel = (i: number) => `Row ${Math.floor(i / puzzle.width) + 1}, colum
     }
 
     h1 {
-      margin-block: 0.35em 0.3em;
+      margin-block: 0.3em 0.1em;
+    }
+
+    .subtitle {
+      margin-bottom: 0.5rem;
+      font-size: 15px;
+      line-height: 1.2;
     }
 
     .grid {
-      width: min(100%, max(44svh, 13rem));
+      width: min(100%, max(40svh, 13rem));
       flex: none;
     }
 
