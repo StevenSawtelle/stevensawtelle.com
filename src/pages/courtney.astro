@@ -15,8 +15,8 @@ const themeCells = new Set(
 const cellLabel = (i: number) => `Row ${Math.floor(i / puzzle.width) + 1}, column ${(i % puzzle.width) + 1}`;
 ---
 
-<Base title="For Courtney" description="A crossword for Courtney" variant="card" noindex>
-  <h1>Merry Christmas, Courtney!</h1>
+<Base title="Court's Xmas XW" bareTitle description="A crossword for Courtney" variant="card" noindex>
+  <h1>Court's Xmas XW</h1>
 
   <div class="puzzle" id="puzzle">
     <div class="grid" id="grid" role="group" aria-label="Crossword grid" style={`--columns: ${puzzle.width}`}>
@@ -47,12 +47,12 @@ const cellLabel = (i: number) => `Row ${Math.floor(i / puzzle.width) + 1}, colum
 
   <section class="stage" id="question" hidden>
     <h2 id="question-text"></h2>
+    <div class="hints" id="hints"></div>
     <form id="answer-form">
       <input id="answer" type="text" aria-labelledby="question-text" autocomplete="off" autocapitalize="off" spellcheck="false" />
       <button type="submit">Guess</button>
     </form>
     <p class="status" id="answer-status" role="status"></p>
-    <div class="hints" id="hints"></div>
   </section>
 
   <section class="stage" id="gift" hidden>
@@ -228,7 +228,7 @@ const cellLabel = (i: number) => `Row ${Math.floor(i / puzzle.width) + 1}, colum
     const key = await deriveKey(`${gridLetters()}|${normalize(guess)}`, salt);
     const gift = await decrypt(key, fromBase64(puzzle.gift));
     if (!gift) {
-      $('answer-status').textContent = 'Not that one, guess again!';
+      $('answer-status').textContent = 'Nope! Try a hint?';
       return;
     }
     answer = guess;
@@ -580,7 +580,7 @@ const cellLabel = (i: number) => `Row ${Math.floor(i / puzzle.width) + 1}, colum
     display: grid;
     gap: 0.5rem;
     max-width: 26rem;
-    margin: 0 auto;
+    margin: 0 auto 1rem;
   }
 
   /* Hints are added by the script, so scoped selectors don't reach inside. */

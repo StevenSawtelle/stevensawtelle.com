@@ -4,6 +4,8 @@ import '../styles/global.css';
 interface Props {
   /** Page title. " - Steven Sawtelle" is appended unless this is the home page. */
   title?: string;
+  /** Use `title` on its own in the browser tab, without the site name. */
+  bareTitle?: boolean;
   description?: string;
   /** "card" puts content in a translucent white box (posts, About); "plain" doesn't. */
   variant?: 'plain' | 'card';
@@ -16,13 +18,14 @@ interface Props {
 const SITE_NAME = 'Steven Sawtelle';
 const {
   title,
+  bareTitle = false,
   description = 'Personal website of Steven Sawtelle: software engineer, puzzle maker, occasional blogger.',
   variant = 'plain',
   ogType = 'website',
   noindex = false,
 } = Astro.props;
 
-const fullTitle = title ? `${title} - ${SITE_NAME}` : SITE_NAME;
+const fullTitle = !title ? SITE_NAME : bareTitle ? title : `${title} - ${SITE_NAME}`;
 // With build.format 'file', pathname is the output file ("/blog.html",
 // "/index.html"); the public URL drops the extension and "index".
 const publicPath = Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '/') || '/';
